@@ -507,11 +507,28 @@ const map = L.map('map', {
   zoomControl: true,
 });
 
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/">CARTO</a>',
-  subdomains: 'abcd',
-  maxZoom: 19,
+// Mapa base: Esri Light Gray (gratis, sin API key). CARTO ahora exige API key.
+// Si Esri falla, se cae a OpenStreetMap estándar.
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+const ESRI_ATTR = 'Tiles © <a href="https://www.esri.com/">Esri</a> — Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const baseGris = L.tileLayer(ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+  attribution: ESRI_ATTR, maxNativeZoom: 16, maxZoom: 19,
 }).addTo(map);
+const etiquetas = L.tileLayer(ESRI + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+  maxNativeZoom: 16, maxZoom: 19,
+}).addTo(map);
+
+let _errTiles = 0;
+baseGris.on('tileerror', function() {
+  if (++_errTiles < 4) return;
+  baseGris.off('tileerror');
+  map.removeLayer(baseGris);
+  map.removeLayer(etiquetas);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+  }).addTo(map);
+});
 
 // ── Marcadores ──────────────────────────────────────────────────────────────
 const markers = [];
